@@ -1,0 +1,510 @@
+{
+  "info": {
+    "name": "Industry Academia Platform API",
+    "description": "Complete API collection for testing Industry Academia Platform endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@company.com\",\n  \"password\": \"password123\",\n  \"role\": \"CTO\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/auth/login",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Smith\",\n  \"email\": \"jane@newcompany.com\",\n  \"role\": \"CTO\",\n  \"company\": \"Innovation Corp\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/auth/register",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "auth", "register"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/users",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe Updated\",\n  \"company\": \"TechCorp Industries\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "users", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Problems",
+      "item": [
+        {
+          "name": "Get All Problems",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/problems",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems"]
+            }
+          }
+        },
+        {
+          "name": "Get Problems (Faculty View)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/problems?role=Faculty&userId=2",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems"],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "Faculty"
+                },
+                {
+                  "key": "userId",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Problem by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/problems/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create New Problem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"IoT Device Security Framework\",\n  \"description\": \"Develop a comprehensive security framework for IoT devices in smart manufacturing\",\n  \"postedBy\": \"John Doe\",\n  \"companyId\": 1,\n  \"confidential\": false,\n  \"skills\": [\"IoT\", \"Cybersecurity\", \"Embedded Systems\"],\n  \"budget\": 60000,\n  \"deadline\": \"2025-10-31\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/problems",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems"]
+            }
+          }
+        },
+        {
+          "name": "Update Problem",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"assigned\",\n  \"assignedTo\": 2\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/problems/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Problem",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:3001/api/problems/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "problems", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Collaborations",
+      "item": [
+        {
+          "name": "Get All Collaborations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/collaborations",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "collaborations"]
+            }
+          }
+        },
+        {
+          "name": "Get Faculty Collaborations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/collaborations?role=Faculty&userId=2",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "collaborations"],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "Faculty"
+                },
+                {
+                  "key": "userId",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create New Collaboration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"problemId\": 1,\n  \"facultyId\": 2,\n  \"companyId\": 1,\n  \"milestones\": [\n    {\"id\": 1, \"title\": \"Initial Analysis\", \"completed\": false, \"date\": \"2025-03-01\"},\n    {\"id\": 2, \"title\": \"Development Phase\", \"completed\": false, \"date\": \"2025-05-01\"}\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/collaborations",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "collaborations"]
+            }
+          }
+        },
+        {
+          "name": "Update Collaboration Progress",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"progress\": 50,\n  \"milestones\": [\n    {\"id\": 1, \"title\": \"Research Phase\", \"completed\": true, \"date\": \"2025-02-01\"},\n    {\"id\": 2, \"title\": \"Prototype Development\", \"completed\": true, \"date\": \"2025-03-15\"},\n    {\"id\": 3, \"title\": \"Testing & Validation\", \"completed\": false, \"date\": \"2025-04-30\"}\n  ]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/collaborations/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "collaborations", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Institutions",
+      "item": [
+        {
+          "name": "Get All Institutions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/institutions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "institutions"]
+            }
+          }
+        },
+        {
+          "name": "Get Institution by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/institutions/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "institutions", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create New Institution",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IIT Madras\",\n  \"type\": \"IIT\",\n  \"location\": \"Chennai\",\n  \"accreditation\": \"NAAC A++\",\n  \"ranking\": 3,\n  \"departments\": [\"Computer Science\", \"Aerospace Engineering\", \"Ocean Engineering\"],\n  \"facultyCount\": 420,\n  \"researchAreas\": [\"AI/ML\", \"Aerospace Technology\", \"Ocean Engineering\"]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/institutions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "institutions"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Faculty",
+      "item": [
+        {
+          "name": "Get All Faculty",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/faculty",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "faculty"]
+            }
+          }
+        },
+        {
+          "name": "Get Faculty Profile",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/faculty/2/profile",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "faculty", "2", "profile"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Admin Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/dashboard/stats?role=Admin",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "dashboard", "stats"],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "Admin"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CTO Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/dashboard/stats?role=CTO&userId=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "dashboard", "stats"],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "CTO"
+                },
+                {
+                  "key": "userId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Faculty Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/dashboard/stats?role=Faculty&userId=2",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "dashboard", "stats"],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "Faculty"
+                },
+                {
+                  "key": "userId",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Miscellaneous",
+      "item": [
+        {
+          "name": "Get Leaderboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3001/api/leaderboard",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "leaderboard"]
+            }
+          }
+        },
+        {
+          "name": "Upload File",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"project-proposal.pdf\",\n  \"fileType\": \"application/pdf\",\n  \"collaborationId\": 1\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/upload",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "upload"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

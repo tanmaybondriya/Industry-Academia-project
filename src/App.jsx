@@ -10,6 +10,7 @@ import DashboardCTO from "./pages/DashboardCTO";
 import DashboardFaculty from "./pages/DashboardFaculty";
 import DashboardInstitution from "./pages/DashboardInstitution";
 import DashboardAdmin from "./pages/DashboardAdmin";
+import InstitutionDashboard from "./pages/InstitutionDashboard";
 import { useAuth, AuthProvider } from "./context/AuthContext";
 import FacultyProfile from "./pages/FacultyProfile";
 import InstitutionProfile from "./pages/InstitutionProfile";
@@ -45,11 +46,11 @@ function App() {
               <Route path="/problems" element={<Problems />} />
               <Route path="/post-problem" element={<PostProblem />} />
               <Route path="/dashboard" element={<DashboardRouter />} />
+              <Route path="/institution-dashboard" element={<InstitutionDashboard />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-               <Route path="/faculty-profile" element={<FacultyProfile />} />
-<Route path="/institution-profile" element={<InstitutionProfile />} />
-
+              <Route path="/faculty-profile" element={<FacultyProfile />} />
+              <Route path="/institution-profile" element={<InstitutionProfile />} />
             </Routes>
           </main>
           <Footer />

@@ -7,38 +7,154 @@ import { Input } from "@/components/ui/input";
 
 function Login() {
   const { login } = useAuth();
-  const [role, setRole] = useState("CTO");
-  const [name, setName] = useState("");
+  const [role, setRole] = useState("User");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [institutionId, setInstitutionId] = useState("");
+  const [institutionName, setInstitutionName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(role, name);
-    navigate("/dashboard");
+    setError("");
+    setLoading(true);
+
+    try {
+      let response;
+
+      // Institution login - different endpoint
+      if (role === "Institution") {
+        if (!institutionId || !institutionName || !password) {
+          setError("Please enter Institution ID, Name and Password");
+          setLoading(false);
+          return;
+        }
+
+        response = await fetch('http://localhost:3001/api/auth/login-institution', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ institutionId, institutionName, password })
+        });
+      } else {
+        // Regular user login (Faculty, CTO, Admin)
+        if (!email || !password) {
+          setError("Please enter both email and password");
+          setLoading(false);
+          return;
+        }
+
+        response = await fetch('http://localhost:3001/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Store user in localStorage
+        localStorage.setItem('user', JSON.stringify(data.user));
+
+        // Update AuthContext
+        login(data.user.role, data.user.institution_name || data.user.name);
+
+        // Redirect based on role
+        if (data.user.role === 'CTO') {
+          navigate("/post-problem");
+        } else if (data.user.role === 'Faculty') {
+          navigate("/problems");
+        } else if (data.user.role === 'Institution') {
+          navigate("/institution-dashboard");
+        } else {
+          navigate("/dashboard");
+        }
+      } else {
+        setError(data.message || "Login failed");
+      }
+    } catch (err) {
+      setError("Network error. Please check if backend is running.");
+      console.error('Login error:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <Card className="max-w-md mx-auto shadow-lg">
-      <CardHeader><CardTitle>Login</CardTitle></CardHeader>
+    <Card className="max-w-md mx-auto shadow-lg mt-10">
+      <CardHeader>
+        <CardTitle>Login to Edhitch Connect</CardTitle>
+      </CardHeader>
       <CardContent>
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            type="text"
-            placeholder="Your Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
           <select
+            className="w-full p-2 border rounded"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="w-full border p-2 rounded"
           >
-            <option>CTO</option>
-            <option>Faculty</option>
-            <option>Institution</option>
-            <option>Admin</option>
+            <option value="User">User (Faculty/CTO/Admin)</option>
+            <option value="Institution">Institution</option>
           </select>
-          <Button type="submit">Login</Button>
+
+          {role === "Institution" ? (
+            <>
+              <Input
+                placeholder="Institution ID (e.g., 101)"
+                value={institutionId}
+                onChange={(e) => setInstitutionId(e.target.value)}
+                required
+              />
+              <Input
+                placeholder="Institution Name (e.g., IIT Delhi)"
+                value={institutionName}
+                onChange={(e) => setInstitutionName(e.target.value)}
+                required
+              />
+              <Input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </>
+          ) : (
+            <>
+              <Input
+                type="email"
+                placeholder="Email Address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              <Input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </>
+          )}
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
+          </Button>
+
+          <p className="text-sm text-center text-gray-600 mt-4">
+            Don't have an account?{" "}
+            <a href="/register" className="text-blue-600 hover:underline">
+              Register here
+            </a>
+          </p>
         </form>
       </CardContent>
     </Card>
