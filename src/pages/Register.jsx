@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardHeader,
@@ -16,7 +16,22 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [institutions, setInstitutions] = useState([]);
   const navigate = useNavigate();
+
+  // Fetch institutions list for dropdown
+  useEffect(() => {
+    const fetchInstitutions = async () => {
+      try {
+        const response = await fetch("http://localhost:3001/api/institutions/list");
+        const data = await response.json();
+        setInstitutions(data);
+      } catch (err) {
+        console.error("Error fetching institutions:", err);
+      }
+    };
+    fetchInstitutions();
+  }, []);
 
   // Form data
   const [formData, setFormData] = useState({
@@ -85,8 +100,8 @@ export default function Register() {
       let verificationResponse;
 
       if (role === "Faculty") {
-        if (!formData.facultyId) {
-          setError("Faculty ID is required");
+        if (!formData.facultyId || !formData.institutionId) {
+          setError("Faculty ID and Institution are required");
           setLoading(false);
           return;
         }
@@ -290,31 +305,26 @@ export default function Register() {
           {/* Role-specific fields */}
           {role === "Faculty" && (
             <>
+              <select
+                name="institutionId"
+                className="p-2 border rounded w-full"
+                value={formData.institutionId}
+                onChange={handleInputChange}
+                required
+              >
+                <option value="">Select Institution *</option>
+                {institutions.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.name} ({inst.type})
+                  </option>
+                ))}
+              </select>
               <Input
                 name="facultyId"
                 placeholder="Faculty ID * (e.g., 10101)"
                 value={formData.facultyId}
                 onChange={handleInputChange}
                 required
-              />
-              <Input
-                name="department"
-                placeholder="Department"
-                value={formData.department}
-                onChange={handleInputChange}
-              />
-              <Input
-                name="designation"
-                placeholder="Designation"
-                value={formData.designation}
-                onChange={handleInputChange}
-              />
-              <Textarea
-                name="bio"
-                placeholder="Research interests / Short bio"
-                rows={3}
-                value={formData.bio}
-                onChange={handleInputChange}
               />
             </>
           )}

@@ -1,4 +1,9 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -11,16 +16,21 @@ import DashboardFaculty from "./pages/DashboardFaculty";
 import DashboardInstitution from "./pages/DashboardInstitution";
 import DashboardAdmin from "./pages/DashboardAdmin";
 import InstitutionDashboard from "./pages/InstitutionDashboard";
+import InstitutionSolutions from "./pages/InstitutionSolutions";
+import CTOSolutions from "./pages/CTOSolutions";
 import { useAuth, AuthProvider } from "./context/AuthContext";
 import FacultyProfile from "./pages/FacultyProfile";
 import InstitutionProfile from "./pages/InstitutionProfile";
 
-
 function DashboardRouter() {
   const { user } = useAuth();
 
-  if (!user) return <Navigate to="/login" />;
-  switch (user.role) {
+  // Check localStorage if context user is not available
+  const storedUser = !user ? JSON.parse(localStorage.getItem('user') || '{}') : user;
+
+  if (!storedUser || !storedUser.role) return <Navigate to="/login" />;
+
+  switch (storedUser.role) {
     case "CTO":
       return <DashboardCTO />;
     case "Faculty":
@@ -46,11 +56,25 @@ function App() {
               <Route path="/problems" element={<Problems />} />
               <Route path="/post-problem" element={<PostProblem />} />
               <Route path="/dashboard" element={<DashboardRouter />} />
-              <Route path="/institution-dashboard" element={<InstitutionDashboard />} />
+              <Route
+                path="/institution-dashboard"
+                element={<InstitutionDashboard />}
+              />
+              <Route
+                path="/institution-solutions"
+                element={<InstitutionSolutions />}
+              />
+              <Route
+                path="/cto-solutions"
+                element={<CTOSolutions />}
+              />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/faculty-profile" element={<FacultyProfile />} />
-              <Route path="/institution-profile" element={<InstitutionProfile />} />
+              <Route
+                path="/institution-profile"
+                element={<InstitutionProfile />}
+              />
             </Routes>
           </main>
           <Footer />

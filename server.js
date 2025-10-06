@@ -357,6 +357,65 @@ app.post('/api/auth/register-verified', async (req, res) => {
       });
     }
 
+    // Handle Faculty registration separately
+    if (role === 'Faculty') {
+      // Check if faculty already registered
+      const [existingFaculty] = await db.query(
+        'SELECT id FROM faculty_users WHERE faculty_id = ? AND institution_id = ?',
+        [parseInt(facultyId), parseInt(institutionId)]
+      );
+
+      if (existingFaculty.length > 0) {
+        return res.status(409).json({
+          success: false,
+          message: 'Faculty already registered'
+        });
+      }
+
+      // Get faculty details from faculty table for verification
+      const [facultyData] = await db.query(
+        'SELECT id, full_name, department FROM faculty WHERE faculty_id = ? AND institution_id = ?',
+        [parseInt(facultyId), parseInt(institutionId)]
+      );
+
+      if (facultyData.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: 'Faculty not found in the selected institution'
+        });
+      }
+
+      const faculty = facultyData[0];
+
+      // Insert into faculty_users table - use faculty.id as the foreign key
+      const [result] = await db.query(
+        `INSERT INTO faculty_users (faculty_id, institution_id, name, email, phone, department, password_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [faculty.id, parseInt(institutionId), faculty.full_name, email, phone, faculty.department, passwordHash]
+      );
+
+      const newFacultyUserId = result.insertId;
+
+      // Fetch the created faculty user with the actual faculty_id from faculty table
+      const [newFacultyUser] = await db.query(
+        `SELECT fu.id, f.faculty_id, fu.institution_id, fu.name, fu.email, fu.phone, fu.department
+         FROM faculty_users fu
+         JOIN faculty f ON fu.faculty_id = f.id
+         WHERE fu.id = ?`,
+        [newFacultyUserId]
+      );
+
+      return res.json({
+        success: true,
+        message: 'Faculty registration successful',
+        user: {
+          ...newFacultyUser[0],
+          role: 'Faculty'
+        },
+        token: 'mock-jwt-token'
+      });
+    }
+
     // For Faculty and CTO roles - use the users table
     // Check if email already exists
     const [existingUsers] = await db.query(
@@ -486,7 +545,82 @@ app.post('/api/auth/login-institution', async (req, res) => {
   }
 });
 
-// Regular User Login (Faculty, CTO, Admin)
+// Faculty Login
+app.post('/api/auth/login-faculty', async (req, res) => {
+  const { institutionId, email, password } = req.body;
+
+  if (!institutionId || !email || !password) {
+    return res.status(400).json({
+      success: false,
+      message: 'Institution, Email and Password are required'
+    });
+  }
+
+  try {
+    // Query faculty_users table with institution verification
+    const [facultyUsers] = await db.query(
+      'SELECT * FROM faculty_users WHERE email = ? AND institution_id = ?',
+      [email, parseInt(institutionId)]
+    );
+
+    if (facultyUsers.length === 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or not registered with the selected institution'
+      });
+    }
+
+    const facultyUser = facultyUsers[0];
+
+    // Check password
+    const expectedPassword = `hashed_${password}`;
+    if (facultyUser.password_hash !== expectedPassword) {
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect password'
+      });
+    }
+
+    // Get institution name and faculty_id from faculty table
+    const [institutions] = await db.query(
+      'SELECT name FROM institutions WHERE id = ?',
+      [facultyUser.institution_id]
+    );
+
+    const [facultyInfo] = await db.query(
+      'SELECT faculty_id FROM faculty WHERE id = ?',
+      [facultyUser.faculty_id]
+    );
+
+    // Login successful - return faculty user data
+    res.json({
+      success: true,
+      user: {
+        id: facultyUser.id,
+        faculty_id: facultyInfo[0]?.faculty_id || facultyUser.faculty_id,
+        faculty_table_id: facultyUser.faculty_id, // This is the faculty table's id
+        faculty_user_id: facultyUser.id,
+        institution_id: facultyUser.institution_id,
+        institution_name: institutions[0]?.name || '',
+        name: facultyUser.name,
+        email: facultyUser.email,
+        phone: facultyUser.phone,
+        department: facultyUser.department,
+        role: 'Faculty'
+      },
+      token: 'mock-jwt-token'
+    });
+
+  } catch (error) {
+    console.error('Faculty login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Database error during login'
+    });
+  }
+});
+
+// Regular User Login (CTO, Admin)
 app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body;
 
@@ -688,9 +822,10 @@ app.get('/api/problems/institution/:institutionId', async (req, res) => {
 
   try {
     const [problems] = await db.query(
-      `SELECT p.*, i.name as institution_name
+      `SELECT p.*, i.name as institution_name, f.full_name as assigned_faculty_name
        FROM problems p
        LEFT JOIN institutions i ON p.institution_id = i.id
+       LEFT JOIN faculty f ON p.assigned_to_faculty_id = f.id
        WHERE p.institution_id = ?
        ORDER BY p.created_at DESC`,
       [parseInt(institutionId)]
@@ -958,6 +1093,224 @@ app.post('/api/upload', (req, res) => {
     url: '/uploads/document.pdf',
     uploadedAt: new Date().toISOString()
   });
+});
+
+// Faculty - Get assigned problems with solution status
+app.get('/api/faculty/:facultyId/assigned-problems', async (req, res) => {
+  const { facultyId } = req.params;
+
+  try {
+    const [problems] = await db.query(
+      `SELECT p.*, i.name as institution_name, c.full_name as cto_name,
+              s.id as solution_id, s.status as solution_status, s.revision_number as solution_revision
+       FROM problems p
+       LEFT JOIN institutions i ON p.institution_id = i.id
+       LEFT JOIN cto c ON p.posted_by_cto_id = c.cto_id
+       LEFT JOIN solutions s ON p.id = s.problem_id AND s.faculty_id = ?
+       WHERE p.assigned_to_faculty_id = ?
+       ORDER BY p.created_at DESC`,
+      [parseInt(facultyId), parseInt(facultyId)]
+    );
+    res.json(problems);
+  } catch (error) {
+    console.error('Error fetching assigned problems:', error);
+    res.status(500).json({ error: 'Failed to fetch assigned problems' });
+  }
+});
+
+// Solutions Routes
+// Create solution (draft or submit)
+app.post('/api/solutions', async (req, res) => {
+  const { problemId, facultyId, facultyUserId, solutionText, attachments, status } = req.body;
+
+  try {
+    const [result] = await db.query(
+      `INSERT INTO solutions (problem_id, faculty_id, faculty_user_id, solution_text, attachments, status, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ${status === 'Submitted' ? 'NOW()' : 'NULL'})`,
+      [problemId, facultyId, facultyUserId, solutionText, attachments || null, status || 'Draft']
+    );
+
+    const [newSolution] = await db.query(
+      'SELECT * FROM solutions WHERE id = ?',
+      [result.insertId]
+    );
+
+    res.json({ success: true, solution: newSolution[0] });
+  } catch (error) {
+    console.error('Error creating solution:', error);
+    res.status(500).json({ error: 'Failed to create solution' });
+  }
+});
+
+// Get solution by problem ID
+app.get('/api/solutions/problem/:problemId', async (req, res) => {
+  const { problemId } = req.params;
+
+  try {
+    const [solutions] = await db.query(
+      `SELECT s.*, f.full_name as faculty_name, f.department
+       FROM solutions s
+       LEFT JOIN faculty f ON s.faculty_id = f.id
+       WHERE s.problem_id = ?
+       ORDER BY s.updated_at DESC`,
+      [parseInt(problemId)]
+    );
+    res.json(solutions);
+  } catch (error) {
+    console.error('Error fetching solutions:', error);
+    res.status(500).json({ error: 'Failed to fetch solutions' });
+  }
+});
+
+// Get solutions by faculty user ID
+app.get('/api/solutions/faculty/:facultyUserId', async (req, res) => {
+  const { facultyUserId } = req.params;
+
+  try {
+    const [solutions] = await db.query(
+      `SELECT s.*, p.title as problem_title, p.description as problem_description,
+              i.name as institution_name
+       FROM solutions s
+       LEFT JOIN problems p ON s.problem_id = p.id
+       LEFT JOIN institutions i ON p.institution_id = i.id
+       WHERE s.faculty_user_id = ?
+       ORDER BY s.updated_at DESC`,
+      [parseInt(facultyUserId)]
+    );
+    res.json(solutions);
+  } catch (error) {
+    console.error('Error fetching faculty solutions:', error);
+    res.status(500).json({ error: 'Failed to fetch solutions' });
+  }
+});
+
+// Update solution
+app.put('/api/solutions/:id', async (req, res) => {
+  const { id } = req.params;
+  const { solutionText, attachments, status } = req.body;
+
+  try {
+    // Increment revision number if status is being changed to Submitted
+    const revisionIncrement = status === 'Submitted' ? ', revision_number = revision_number + 1, submitted_at = NOW()' : '';
+
+    await db.query(
+      `UPDATE solutions
+       SET solution_text = ?, attachments = ?, status = ? ${revisionIncrement}
+       WHERE id = ?`,
+      [solutionText, attachments || null, status, parseInt(id)]
+    );
+
+    const [updatedSolution] = await db.query(
+      'SELECT * FROM solutions WHERE id = ?',
+      [parseInt(id)]
+    );
+
+    res.json({ success: true, solution: updatedSolution[0] });
+  } catch (error) {
+    console.error('Error updating solution:', error);
+    res.status(500).json({ error: 'Failed to update solution' });
+  }
+});
+
+// Delete solution (only drafts)
+app.delete('/api/solutions/:id', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    // Check if solution is draft
+    const [solution] = await db.query(
+      'SELECT status FROM solutions WHERE id = ?',
+      [parseInt(id)]
+    );
+
+    if (solution.length === 0) {
+      return res.status(404).json({ error: 'Solution not found' });
+    }
+
+    if (solution[0].status !== 'Draft') {
+      return res.status(403).json({ error: 'Can only delete draft solutions' });
+    }
+
+    await db.query('DELETE FROM solutions WHERE id = ?', [parseInt(id)]);
+    res.json({ success: true, message: 'Solution deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting solution:', error);
+    res.status(500).json({ error: 'Failed to delete solution' });
+  }
+});
+
+// Get all solutions for institution review
+app.get('/api/solutions/institution/:institutionId', async (req, res) => {
+  const { institutionId } = req.params;
+
+  try {
+    const [solutions] = await db.query(
+      `SELECT s.*, p.title as problem_title, p.description as problem_description,
+              f.full_name as faculty_name, f.department, c.full_name as cto_name
+       FROM solutions s
+       LEFT JOIN problems p ON s.problem_id = p.id
+       LEFT JOIN faculty f ON s.faculty_id = f.id
+       LEFT JOIN cto c ON p.posted_by_cto_id = c.cto_id
+       WHERE p.institution_id = ?
+       ORDER BY s.updated_at DESC`,
+      [parseInt(institutionId)]
+    );
+    res.json(solutions);
+  } catch (error) {
+    console.error('Error fetching institution solutions:', error);
+    res.status(500).json({ error: 'Failed to fetch solutions' });
+  }
+});
+
+// Update solution status (for institution review)
+app.put('/api/solutions/:id/status', async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  try {
+    const updateFields = status === 'Approved by Institution'
+      ? 'status = ?, reviewed_by_institution = TRUE, institution_review_date = NOW()'
+      : 'status = ?';
+
+    await db.query(
+      `UPDATE solutions SET ${updateFields} WHERE id = ?`,
+      [status, parseInt(id)]
+    );
+
+    const [updatedSolution] = await db.query(
+      'SELECT * FROM solutions WHERE id = ?',
+      [parseInt(id)]
+    );
+
+    res.json({ success: true, solution: updatedSolution[0] });
+  } catch (error) {
+    console.error('Error updating solution status:', error);
+    res.status(500).json({ error: 'Failed to update solution status' });
+  }
+});
+
+// Get approved solutions for CTO
+app.get('/api/solutions/cto/:ctoId', async (req, res) => {
+  const { ctoId } = req.params;
+
+  try {
+    const [solutions] = await db.query(
+      `SELECT s.*, p.title as problem_title, p.description as problem_description,
+              p.id as problem_id, f.full_name as faculty_name, f.department,
+              i.name as institution_name
+       FROM solutions s
+       LEFT JOIN problems p ON s.problem_id = p.id
+       LEFT JOIN faculty f ON s.faculty_id = f.id
+       LEFT JOIN institutions i ON p.institution_id = i.id
+       WHERE p.posted_by_cto_id = ? AND s.status = 'Approved by Institution'
+       ORDER BY s.updated_at DESC`,
+      [ctoId]
+    );
+    res.json(solutions);
+  } catch (error) {
+    console.error('Error fetching CTO solutions:', error);
+    res.status(500).json({ error: 'Failed to fetch solutions' });
+  }
 });
 
 // Leaderboard Routes
